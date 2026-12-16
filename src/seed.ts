@@ -14,6 +14,7 @@ const CATEGORIES = [
   { name: "Science-fiction", description: "Anticipation, space opera, dystopies" },
   { name: "Histoire", description: "Ouvrages historiques et biographies" },
   { name: "Informatique", description: "Programmation, architecture, DevOps" },
+  { name: "Bande dessinée", description: "Albums, mangas et romans graphiques" },
 ];
 
 const BOOKS = [
