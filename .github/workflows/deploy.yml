@@ -1,0 +1,41 @@
+name: deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Un seul déploiement à la fois : le suivant attend la fin du précédent
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Lire l'identité du serveur
+        id: serveur
+        env:
+          KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          printf '%s\n' "$KNOWN_HOSTS" > known_hosts
+          empreinte=$(ssh-keygen -lf known_hosts | awk 'NR == 1 {print $2}')
+          test -n "$empreinte"
+          echo "empreinte=$empreinte" >> "$GITHUB_OUTPUT"
+
+      - name: Lancer deploy.sh sur le VPS
+        uses: appleboy/ssh-action@v1.2.5
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          port: ${{ secrets.SSH_PORT }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          fingerprint: ${{ steps.serveur.outputs.empreinte }}
+          script: |
+            set -e
+            bash "${{ secrets.APP_DIR }}/deploy.sh"
